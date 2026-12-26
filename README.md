@@ -26,7 +26,7 @@ python project.py --csv prices.csv --rf 0.04 --chart my_chart.png
 | `--csv` | Load prices from a CSV file instead of downloading | none |
 | `--start`, `--end` | Date range, written `YYYY-MM-DD` | last five years up to today |
 | `--rf` | Annual risk-free rate as a decimal, used for the Sharpe ratio | `0.04` |
-| `--stock_market` | Market code; `NG`, `NGN` or `NGX` use 250 trading days a year | `US` |
+| `--stockmarket` | Market code; `NG`, `NGN` or `NGX` use 250 trading days a year  by default unless otherwise specified. Some years have 237, like 2025 for example. | `US` |
 | `--tradingdays` | Override the number of trading days per year | `252` |
 | `--chart` | File name for the saved chart | `price_and_drawdown.png` |
 

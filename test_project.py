@@ -181,3 +181,21 @@ def test_load_csv_rejects_range_outside_file(tmp_path):
     path = write_csv(tmp_path, "Date,Close\n2024-01-02,100\n2024-01-03,101\n2024-01-04,102\n")
     with pytest.raises(ValueError):
         load_csv(path, pd.Timestamp("2025-01-01"), pd.Timestamp("2025-02-01"))
+
+
+MULTI = (
+    "Date,ticker,Close\n"
+    "2024-01-02,A,100\n2024-01-02,B,50\n"
+    "2024-01-03,A,101\n2024-01-03,B,51\n"
+    "2024-01-04,A,102\n2024-01-04,B,52\n"
+)
+
+
+def test_load_csv_filters_by_ticker(tmp_path):
+    prices, _ = load_csv(write_csv(tmp_path, MULTI), *ALL, ticker="A")
+    assert prices.tolist() == [100, 101, 102]
+
+
+def test_load_csv_rejects_missing_ticker(tmp_path):
+    with pytest.raises(ValueError):
+        load_csv(write_csv(tmp_path, MULTI), *ALL, ticker="Z")

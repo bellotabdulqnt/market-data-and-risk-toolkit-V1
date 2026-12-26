@@ -20,7 +20,7 @@ import sys
 def main():
     parser = argparse.ArgumentParser(prog='Market Data and Risk Toolkit V1', description='Market Data and Risk Toolkit V1: return, volatility, Sharpe ratio and maximum drawdown for one stock or ETF.')
     parser.add_argument('--tick', help='Market ticker symbol to be analysed. For example, \'SPY\'.', default=None)
-    parser.add_argument('--stock_market', default='US', help='Stock market where the ticker is located. By default, US market is used unless otherwise specified')
+    parser.add_argument('--stockmarket', default='US', help='Stock market where the ticker is located. By default, US market is used unless otherwise specified')
     parser.add_argument('--start', type=date.fromisoformat, default=(datetime.today().date() - timedelta(days=365*5)), help='Starting date for market data. Default is 5 years before current day')
     parser.add_argument('--end', type=date.fromisoformat, default=datetime.today().date(), help='Ending date for market data. Default is current day')
     parser.add_argument(
@@ -51,7 +51,7 @@ def main():
     if args.end <= args.start:
         sys.exit('Start date must be before end date')
 
-    if args.stock_market in yfinance_markets and args.csv is None and args.tick is not None:
+    if args.stockmarket in yfinance_markets and args.csv is None and args.tick is not None:
         try:
             stock_data, skipped = load_prices(args.tick, args.start, args.end)
         except ValueError as e:
@@ -74,19 +74,22 @@ def main():
 
     if args.tradingdays:
         trading_period = int(args.tradingdays)
+    elif args.stockmarket in ("NG", "NGN", "NGX"):
+        trading_period = 250
     else:
         trading_period = 252
+    
 
 #   Why are there acronyms for Nigeria separately, you ask?
 #   Well for starters, it's my country, so I do need to also work with their market data.
 #   But the info online suggests that the NGX annual trading days are different.
 
-    ann_return = annualised_return(d_return, periods=(250 if args.stock_market in ("NG", "NGN", "NGX") else trading_period))
-    ann_vol = annualised_volatility(d_return, periods=(250 if args.stock_market in ("NG", "NGN", "NGX") else trading_period))
+    ann_return = annualised_return(d_return, periods=trading_period)
+    ann_vol = annualised_volatility(d_return, periods=trading_period)
 
     r_f = float(args.rf)
     
-    sharpe = sharpe_ratio(d_return, periods=(250 if args.stock_market in ("NG", "NGN", "NGX") else trading_period), rf=r_f)
+    sharpe = sharpe_ratio(d_return, periods=trading_period, rf=r_f)
     drdown = drawdown(stock_data)
     mddown, peak_date, trough_date = max_drawdown(stock_data, drdown)
 
@@ -184,7 +187,11 @@ def load_csv(path, start, end, ticker=None, close='Close', date='Date'):
         raise ValueError(f'CSV must have columns \'Date\' and \'Close\'; found: {market_data.columns}')
 
     market_data[date] = pd.to_datetime(market_data[date])
-    
+
+    if ticker is not None and 'ticker' in market_data.columns:
+        if not any(market_data['ticker'] == ticker):
+            raise ValueError(f"No rows for ticker '{ticker}' in {path}")
+        market_data = market_data.loc[market_data['ticker']==ticker]
     market_data.drop_duplicates(subset=[date, close], inplace=True)
     market_bool = market_data.duplicated(subset=[date])
     if any(market_bool):
@@ -195,22 +202,14 @@ def load_csv(path, start, end, ticker=None, close='Close', date='Date'):
     market = market_data.loc[start:end]
     if market.empty:
         raise ValueError(f'No data between {start} and {end}; the file covers {market_data.index[0]} to {market_data.index[-1]}')
-    if ticker is not None and 'ticker' in market.columns:
-        ticker_market = market.loc[market['ticker']==ticker]
-        market_series = ticker_market[close]
-        market_series = pd.to_numeric(market_series, errors='coerce')
-        market_series_drop = market_series.dropna()
-        if market_series_drop.empty or market_series_drop.index.size<3:
-            raise ValueError('Only 2 or less usable rows in CSV; at least 3 are needed.')
-        return (market_series_drop, len(market_series) - len(market_series_drop))
-    else:
-        market_series = market[close]
-        market_seri = pd.to_numeric(market_series, errors='coerce')
-        market_seri.dropna(inplace=True)
-        if market_seri.empty or market_seri.index.size<3:
-            raise ValueError('Only 2 or less usable rows in CSV; at least 3 are needed.')
-        skipped = len(market_series) - len(market_seri)
-        return market_seri, skipped
+
+    market_series = market[close]
+    market_series = pd.to_numeric(market_series, errors='coerce')
+    market_series_drop = market_series.dropna()
+    if market_series_drop.empty or market_series_drop.index.size<3:
+        raise ValueError('Only 2 or less usable rows in CSV; at least 3 are needed.')
+    return (market_series_drop, len(market_series) - len(market_series_drop))
+ 
     
 
 # daily_returns() -> Calculates the percentage daily increment on the previous stock price, for each price.
