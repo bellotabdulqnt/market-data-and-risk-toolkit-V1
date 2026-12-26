@@ -77,6 +77,7 @@ The Nigerian market code uses a number of 250 because in the Nigerian Stock Exch
 - The default risk-free rate (0.04) is a fixed approximation; for accurate figures, pass the average 3-month Treasury bill rate for your period with `--rf`.
 - Only one ticker is analysed per run.
 - Anyone using this tool is actually required to edit the headings of their CSV files to match the tool. This is for simplicity purposes.
+- Carried-forward prices create artificial zero-return days. For illiquid stocks, those days slightly understate volatility
 
 ## Future work (version 2)
 

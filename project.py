@@ -110,7 +110,7 @@ def main():
         print(f'''
         Warning: only {stock_data.size} trading days of data.
         Annualised figures from so short a period are unreliable;
-        use at least 60 days, ideally 252 or more.'''
+        use at least 60 days, ideally {trading_period}.'''
         )
 
     elif stock_data.size<252:
