@@ -1,3 +1,7 @@
+#   Welcome to Market Data and Risk Toolkit V1
+#   Import the required modules for the toolkit to work, as seen in requirements.txt
+#   You may as well run 'pip install -r requirements.txt'
+
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
@@ -10,8 +14,11 @@ import argparse
 import math
 import sys
 
+#   main() carries all the sys.exit commands, via catching of exceptions in the try->except block.
+#   It is also where all the callable functions run and where argparse is initiated.
+
 def main():
-    parser = argparse.ArgumentParser(prog='Market Data and Risk Toolkit V1')
+    parser = argparse.ArgumentParser(prog='Market Data and Risk Toolkit V1', description='Market Data and Risk Toolkit V1: return, volatility, Sharpe ratio and maximum drawdown for one stock or ETF.')
     parser.add_argument('--tick', help='Market ticker symbol to be analysed. For example, \'SPY\'.', default=None)
     parser.add_argument('--stock_market', default='US', help='Stock market where the ticker is located. By default, US market is used unless otherwise specified')
     parser.add_argument('--start', type=date.fromisoformat, default=(datetime.today().date() - timedelta(days=365*5)), help='Starting date for market data. Default is 5 years before current day')
@@ -28,6 +35,9 @@ def main():
 
     parser.add_argument('--chart', default='price_and_drawdown.png', help='File path and name to save the extracted plot. Saves to current folder by default')
     args = parser.parse_args()
+
+#   Yahoo finance(yfinance) has a set of compatible countries based on the stock options and equities they offer data on.
+#   At some point in the future, it may be wise to include such to allow country filtering, although I would not really know, since this is my first encounter
 
     yfinance_markets = [
     "AR", "AU", "AT", "BE", "BR", "CA", "CL", "CN", "CO",
@@ -67,11 +77,14 @@ def main():
     else:
         trading_period = 252
 
+#   Why are there acronyms for Nigeria separately, you ask?
+#   Well for starters, it's my country, so I do need to also work with their market data.
+#   But the info online suggests that the NGX annual trading days are different.
+
     ann_return = annualised_return(d_return, periods=(250 if args.stock_market in ("NG", "NGN", "NGX") else trading_period))
     ann_vol = annualised_volatility(d_return, periods=(250 if args.stock_market in ("NG", "NGN", "NGX") else trading_period))
 
     r_f = float(args.rf)
-    return_array = d_return.to_numpy()
     
     sharpe = sharpe_ratio(d_return, periods=(250 if args.stock_market in ("NG", "NGN", "NGX") else trading_period), rf=r_f)
     drdown = drawdown(stock_data)
@@ -123,6 +136,8 @@ def main():
     print(tabulate(table, headers=[f'\nMarket Analysis of {ticker}']))
 
 
+#   This part was especially hard. I will never enjoy Matplotlib. But it was more tiresome than complex
+
     fig, (axs1, axs2) = plt.subplots(2)
 
     fig.subplots_adjust(wspace=0.35, hspace=0.45, top=0.88)
@@ -137,12 +152,17 @@ def main():
         xytext=(0.5, 0.5), textcoords='axes fraction',
         arrowprops=dict(arrowstyle="->", connectionstyle="arc3,rad=-0.3"), annotation_clip=False
     )
-
     plt.savefig(args.chart)
     plt.close()
 
 
+#   Callable Functions-------------------------------------------------------------------------------------------------------------------------
 
+#   By the way, Pandas is the worst library I have ever had to open documentation for(so far).
+#   The documentation is hard to swallow and overloaded with functions, yet there are so few example cases for the ones I need the most.
+
+#   load_prices() -> Downloads the market data from yfinance based on the provided ticker symbol.
+#   Usually the country symbol does nothing here because the ticker already gets what you need
 def load_prices(ticker, dstart, dend):
     try:
         datae = yf.download(tickers=ticker, start=dstart, end=dend, multi_level_index=False, auto_adjust=True, progress=False)
@@ -153,7 +173,8 @@ def load_prices(ticker, dstart, dend):
     data = datae.dropna()
     return (data['Close'], (len(datae) - len(data)))
 
-
+#   load_csv() -> Opens a CSV file if called for in the command-line.
+#   The point of the country and ticker symbol is for the cases where a CSV may cut accross an entire continent or a whole assortment of tickers.
 
 def load_csv(path, start, end, ticker=None, close='Close', date='Date'):
     market_data = pd.read_csv(path)
@@ -192,6 +213,9 @@ def load_csv(path, start, end, ticker=None, close='Close', date='Date'):
         return market_seri, skipped
     
 
+# daily_returns() -> Calculates the percentage daily increment on the previous stock price, for each price.
+# The first price usually has no returns value, so the rest of the metrics are computed on n-1 prices
+
 def daily_returns(prices: pd.Series):
     prices.sort_index(inplace=True)
     if any(price<=0 for price in np.nditer(prices.values)):
@@ -199,11 +223,15 @@ def daily_returns(prices: pd.Series):
     return_series = prices.pct_change()
     return return_series
 
+#   annualised_return() -> Calculates the yearly return geometrically.
+#   Done this way to account for compounding effect, which is a more realistic behaviour.
 
 def annualised_return(returns:pd.Series, periods):
     returns.dropna(inplace=True)
     r_geo = (((1 + returns).prod())**(periods/returns.size)) - 1
     return r_geo
+
+
 
 def annualised_volatility(returns:pd.Series, periods):
     std_ann = returns.std()*math.sqrt(periods)
