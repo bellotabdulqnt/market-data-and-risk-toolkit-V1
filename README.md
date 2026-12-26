@@ -37,7 +37,7 @@ A CSV must have exactly two named columns, `Date` and `Close`, where `Close` is 
 - **`project.py`**: the whole program. `main()` parses the command line, loads the data, prints warnings and the table, and saves the chart. The other functions are:
   - `load_prices` and `load_csv` read and clean the data, and are the only functions that touch the network or the disk.
   - `daily_returns`, `annualised_return`, `annualised_volatility`, `sharpe_ratio`, `drawdown` and `max_drawdown` do the maths. They take a pandas Series and return a number or a Series.
-- **`test_project.py`**: 25 pytest tests built from small hand-made price series, with answers worked out on paper beforehand. No test downloads anything.
+- **`test_project.py`**: 27 pytest tests built from small hand-made price series, with answers worked out on paper beforehand. No test downloads anything.
 - **`requirements.txt`**: the libraries the program needs: yfinance, pandas, numpy, matplotlib and tabulate (plus pytest for the tests).
 - **`crosscheck.csv` and `crosscheck.xlsx`**: the independent spreadsheet check described under Validation.
 - **`edge_csvs`**: a folder containing 15 edge case CSVs and one ideal CSV as control. 
